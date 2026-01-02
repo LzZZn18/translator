@@ -29,31 +29,31 @@
            </widget>
           </item>
           <item>
-           <widget class="QLineEdit" name="lineEdit"/>
+           <widget class="QLineEdit" name="shurulineEdit"/>
           </item>
          </layout>
         </item>
         <item>
          <layout class="QHBoxLayout" name="horizontalLayout">
           <item>
-           <widget class="QComboBox" name="comboBox"/>
+           <widget class="QComboBox" name="yuyancomboBox"/>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButton">
+           <widget class="QPushButton" name="btnfanyi">
             <property name="text">
              <string>翻译</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButton_3">
+           <widget class="QPushButton" name="btnqingchu">
             <property name="text">
              <string>清除</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButton_2">
+           <widget class="QPushButton" name="btnscbook">
             <property name="text">
              <string>生词本</string>
             </property>
@@ -66,7 +66,7 @@
       <item>
        <widget class="QTabWidget" name="tabWidget">
         <property name="currentIndex">
-         <number>0</number>
+         <number>1</number>
         </property>
         <widget class="QWidget" name="tab">
          <attribute name="title">
@@ -81,7 +81,7 @@
             <property name="sizeHint" stdset="0">
              <size>
               <width>17</width>
-              <height>18</height>
+              <height>7</height>
              </size>
             </property>
            </spacer>
@@ -113,7 +113,7 @@
                  </widget>
                 </item>
                 <item>
-                 <widget class="QLabel" name="label_5">
+                 <widget class="QLabel" name="danciLabel">
                   <property name="text">
                    <string>TextLabel</string>
                   </property>
@@ -131,7 +131,7 @@
                  </widget>
                 </item>
                 <item>
-                 <widget class="QLabel" name="label_6">
+                 <widget class="QLabel" name="yinbiaoLabel">
                   <property name="text">
                    <string>TextLabel</string>
                   </property>
@@ -164,7 +164,7 @@
                </widget>
               </item>
               <item>
-               <widget class="QTextEdit" name="textEdit"/>
+               <widget class="QTextEdit" name="shiyitextEdit"/>
               </item>
              </layout>
             </item>
@@ -191,29 +191,47 @@
             <property name="sizeHint" stdset="0">
              <size>
               <width>20</width>
-              <height>18</height>
+              <height>7</height>
              </size>
             </property>
            </spacer>
           </item>
          </layout>
         </widget>
-        <widget class="QWidget" name="tab_2">
-         <attribute name="title">
-          <string>详细释义</string>
-         </attribute>
-        </widget>
         <widget class="QWidget" name="tab_3">
          <attribute name="title">
           <string>例句</string>
          </attribute>
+         <layout class="QGridLayout" name="gridLayout_2">
+          <item row="0" column="0">
+           <layout class="QVBoxLayout" name="verticalLayout_6">
+            <item>
+             <widget class="QLabel" name="label_7">
+              <property name="text">
+               <string>例句：</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QTextEdit" name="lijutextEdit"/>
+            </item>
+           </layout>
+          </item>
+         </layout>
         </widget>
        </widget>
       </item>
      </layout>
     </item>
     <item>
-     <widget class="QListView" name="listView"/>
+     <widget class="QLabel" name="label_5">
+      <property name="text">
+       <string>历史记录：</string>
+      </property>
+     </widget>
+    </item>
+    <item>
+     <widget class="QListView" name="lishilistView"/>
     </item>
    </layout>
   </widget>
