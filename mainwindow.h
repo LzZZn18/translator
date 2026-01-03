@@ -25,16 +25,20 @@ private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *networkManager;
 
-    // UI初始化
+    // 必须添加这行声明 - 修复编译错误
     void initUI();
 
     // API配置
     struct APIKey {
-        QString appId = "20260103002532231";     // 需要替换为你的百度翻译AppID
-        QString secretKey = "as79WXlHiugTd0svTde5";   // 需要替换为你的百度翻译密钥
+        QString appId = "20260103002532231";     // 你的百度翻译AppID
+        QString secretKey = "as79WXlHiugTd0svTde5";   // 你的百度翻译密钥
     } apiKey;
 
-    // 翻译功能
+    // 新增：字典查询功能
+    void queryDictionary(const QString &word);
+    void parseDictionaryData(const QByteArray &data);
+
+    // 现有功能
     void translateWithBaiduAPI(const QString &text, const QString &from, const QString &to);
     void displayResult(const QString &original, const QString &translated,
                        const QString &fromLang, const QString &toLang);
