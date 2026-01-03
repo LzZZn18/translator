@@ -17,30 +17,27 @@ public:
     ~MainWindow();
 
 private slots:
-    // 清除按钮
     void on_btnqingchu_clicked();
-
-    // 翻译按钮
     void on_btnfanyi_clicked();
-
-    // 网络响应槽函数
     void onNetworkReply(QNetworkReply *reply);
 
 private:
     Ui::MainWindow *ui;
-    QNetworkAccessManager *networkManager;  // 网络管理器
+    QNetworkAccessManager *networkManager;
+
+    // UI初始化
     void initUI();
 
-    // 翻译API配置（使用模拟数据，避免需要API密钥）
-    void simulateTranslation(const QString &text);
+    // API配置
+    struct APIKey {
+        QString appId = "20260103002532231";     // 需要替换为你的百度翻译AppID
+        QString secretKey = "as79WXlHiugTd0svTde5";   // 需要替换为你的百度翻译密钥
+    } apiKey;
 
-    // 显示翻译结果
-    void displayTranslationResult(const QString &original,
-                                  const QString &translated,
-                                  const QString &fromLang,
-                                  const QString &toLang);
-
-    // 显示错误
-    void showError(const QString &message);
+    // 翻译功能
+    void translateWithBaiduAPI(const QString &text, const QString &from, const QString &to);
+    void displayResult(const QString &original, const QString &translated,
+                       const QString &fromLang, const QString &toLang);
+    void displayError(const QString &message);
 };
 #endif // MAINWINDOW_H

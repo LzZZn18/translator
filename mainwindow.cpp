@@ -3,12 +3,14 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QDebug>
 #include <QMessageBox>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
-#include <QTimer>
+#include <QCryptographicHash>
+#include <QRandomGenerator>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -17,17 +19,41 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
-    // 设置窗口标题
-    this->setWindowTitle("字典翻译工具");
+    // 初始化UI
+    initUI();
 
     // 连接网络响应信号
     connect(networkManager, &QNetworkAccessManager::finished,
             this, &MainWindow::onNetworkReply);
 
-    // 初始化界面
-    initUI();
-
     qDebug() << "主窗口初始化完成";
+}
+
+// 初始化UI函数
+void MainWindow::initUI()
+{
+    // 设置窗口标题
+    this->setWindowTitle("英中翻译工具");
+
+    // 设置输入框占位符
+    ui->shurulineEdit->setPlaceholderText("输入中文或英文，点击翻译");
+
+    // 初始化语言选择框 - 只保留英译中和中译英
+    ui->yuyancomboBox->clear();
+    ui->yuyancomboBox->addItem("英语 → 中文", "en|zh");
+    ui->yuyancomboBox->addItem("中文 → 英语", "zh|en");
+    ui->yuyancomboBox->setCurrentIndex(0);
+
+    // 设置文本框为只读
+    ui->shiyitextEdit->setReadOnly(true);
+    ui->lijutextEdit->setReadOnly(true);
+
+    // 设置按钮文本
+    ui->btnfanyi->setText("翻译");
+    ui->btnqingchu->setText("清除");
+    ui->btnscbook->setText("生词本");
+
+    qDebug() << "UI初始化完成";
 }
 
 MainWindow::~MainWindow()
@@ -35,34 +61,16 @@ MainWindow::~MainWindow()
     delete ui;
 }
 
-void MainWindow::initUI()
-{
-    // 设置输入框占位符
-    ui->shurulineEdit->setPlaceholderText("请输入要翻译的单词或句子");
-
-    // 初始化语言选择框
-    ui->yuyancomboBox->clear();
-    ui->yuyancomboBox->addItem("英语 → 中文", "en|zh");
-    ui->yuyancomboBox->addItem("中文 → 英语", "zh|en");
-    ui->yuyancomboBox->addItem("日语 → 中文", "jp|zh");
-    ui->yuyancomboBox->setCurrentIndex(0);
-
-    // 设置文本框为只读
-    ui->shiyitextEdit->setReadOnly(true);
-    ui->lijutextEdit->setReadOnly(true);
-
-}
-
 // 清除按钮功能
 void MainWindow::on_btnqingchu_clicked()
 {
     ui->shurulineEdit->clear();
-    ui->danciLabel->clear();
-    ui->yinbiaoLabel->clear();
+    ui->danciLabel->clear();        // 只保留单词标签
     ui->shiyitextEdit->clear();
     ui->lijutextEdit->clear();
 
     ui->shurulineEdit->setFocus();
+    qDebug() << "已清除所有内容";
 }
 
 // 翻译按钮功能
@@ -76,83 +84,69 @@ void MainWindow::on_btnfanyi_clicked()
         return;
     }
 
-    if (text.length() > 100) {
-        QMessageBox::warning(this, "提示", "文本过长，请限制在100个字符以内");
+    if (text.length() > 200) {
+        QMessageBox::warning(this, "提示", "文本过长，请限制在200个字符以内");
         return;
     }
 
     // 显示翻译中状态
-    ui->danciLabel->setText("翻译中...");
-    ui->yinbiaoLabel->setText("");
-    ui->shiyitextEdit->setPlainText("正在翻译，请稍候...");
+    ui->danciLabel->setText("翻译中...");  // 在单词标签显示状态
+    ui->shiyitextEdit->setPlainText("正在连接翻译服务，请稍候...");
     ui->lijutextEdit->setPlainText("");
-
 
     // 获取语言设置
     QString langData = ui->yuyancomboBox->currentData().toString();
-    QString fromLang = langData.split("|")[0];
-    QString toLang = langData.split("|")[1];
+    QStringList langs = langData.split("|");
+    QString fromLang = langs[0];
+    QString toLang = langs[1];
 
     qDebug() << "开始翻译:" << text << "从" << fromLang << "到" << toLang;
 
-    // 方法1：使用模拟翻译（避免API密钥问题）
-    simulateTranslation(text);
-
-    // 方法2：如果要使用真实API，取消注释下面的代码，并配置API密钥
-    /*
-    // 使用免费翻译API（需要注册获取免费额度）
-    QString apiUrl = "https://api.mymemory.translated.net/get";
-    QUrl url(apiUrl);
-    QUrlQuery query;
-    query.addQueryItem("q", text);
-    query.addQueryItem("langpair", fromLang + "|" + toLang);
-    url.setQuery(query);
-
-    QNetworkRequest request(url);
-    networkManager->get(request);
-    */
+    // 调用百度翻译API
+    translateWithBaiduAPI(text, fromLang, toLang);
 }
 
-// 模拟翻译功能（避免API密钥问题）
-void MainWindow::simulateTranslation(const QString &text)
+// 调用百度翻译API
+void MainWindow::translateWithBaiduAPI(const QString &text, const QString &from, const QString &to)
 {
-    // 模拟网络延迟
-    QTimer::singleShot(800, [=]() {
-        QString translatedText;
-        QString fromLang = "en";
-        QString toLang = "zh";
+    // 百度翻译API URL
+    QString urlStr = "https://fanyi-api.baidu.com/api/trans/vip/translate";
+    QUrl url(urlStr);
+    QUrlQuery query;
 
-        // 简单模拟翻译逻辑
-        if (text.toLower() == "hello") {
-            translatedText = "你好";
-        }
-        else if (text.toLower() == "world") {
-            translatedText = "世界";
-        }
-        else if (text.toLower() == "thank you") {
-            translatedText = "谢谢你";
-        }
-        else if (text.toLower().contains("how are you")) {
-            translatedText = "你好吗";
-        }
-        else if (text.toLower().contains("good morning")) {
-            translatedText = "早上好";
-        }
-        else {
-            // 通用模拟翻译
-            translatedText = "【" + text + "】的翻译结果";
-        }
+    // 生成随机数
+    qint64 salt = QRandomGenerator::global()->generate64();
 
-        // 显示结果
-        displayTranslationResult(text, translatedText, fromLang, toLang);
-    });
+    // 生成签名
+    QString signStr = apiKey.appId + text + QString::number(salt) + apiKey.secretKey;
+    QByteArray signData = QCryptographicHash::hash(signStr.toUtf8(), QCryptographicHash::Md5);
+    QString sign = QString(signData.toHex());
+
+    // 设置请求参数
+    query.addQueryItem("q", text);
+    query.addQueryItem("from", from);
+    query.addQueryItem("to", to);
+    query.addQueryItem("appid", apiKey.appId);
+    query.addQueryItem("salt", QString::number(salt));
+    query.addQueryItem("sign", sign);
+
+    url.setQuery(query);
+
+    // 创建网络请求
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
+
+    qDebug() << "发送翻译请求";
+
+    // 发送GET请求
+    networkManager->get(request);
 }
 
 // 网络响应处理
 void MainWindow::onNetworkReply(QNetworkReply *reply)
 {
     if (reply->error() != QNetworkReply::NoError) {
-        showError("网络错误: " + reply->errorString());
+        displayError("网络错误: " + reply->errorString());
         reply->deleteLater();
         return;
     }
@@ -160,64 +154,68 @@ void MainWindow::onNetworkReply(QNetworkReply *reply)
     QByteArray data = reply->readAll();
     reply->deleteLater();
 
-    qDebug() << "API响应:" << QString(data);
+    qDebug() << "收到API响应";
 
     // 解析JSON响应
     QJsonParseError jsonError;
     QJsonDocument doc = QJsonDocument::fromJson(data, &jsonError);
 
     if (jsonError.error != QJsonParseError::NoError) {
-        showError("JSON解析错误");
+        displayError("数据解析错误");
         return;
     }
 
     QJsonObject jsonObj = doc.object();
 
-    // 解析MyMemory API响应格式
-    if (jsonObj.contains("responseData")) {
-        QJsonObject responseData = jsonObj["responseData"].toObject();
-        QString translatedText = responseData["translatedText"].toString();
-        QString originalText = ui->shurulineEdit->text();
+    // 检查API错误
+    if (jsonObj.contains("error_code")) {
+        int errorCode = jsonObj["error_code"].toInt();
+        QString errorMsg = jsonObj["error_msg"].toString();
+        displayError(QString("API错误 %1: %2").arg(errorCode).arg(errorMsg));
+        return;
+    }
 
-        QString langData = ui->yuyancomboBox->currentData().toString();
-        QString fromLang = langData.split("|")[0];
-        QString toLang = langData.split("|")[1];
+    // 解析翻译结果
+    if (jsonObj.contains("trans_result")) {
+        QJsonArray transArray = jsonObj["trans_result"].toArray();
+        QString fromLang = jsonObj["from"].toString();
+        QString toLang = jsonObj["to"].toString();
 
-        displayTranslationResult(originalText, translatedText, fromLang, toLang);
+        if (!transArray.isEmpty()) {
+            QJsonObject firstTrans = transArray[0].toObject();
+            QString srcText = firstTrans["src"].toString();
+            QString dstText = firstTrans["dst"].toString();
+
+            displayResult(srcText, dstText, fromLang, toLang);
+        } else {
+            displayError("翻译结果为空");
+        }
     } else {
-        showError("API响应格式错误");
+        displayError("API响应格式错误");
     }
 }
 
 // 显示翻译结果
-void MainWindow::displayTranslationResult(const QString &original,
-                                          const QString &translated,
-                                          const QString &fromLang,
-                                          const QString &toLang)
+void MainWindow::displayResult(const QString &original, const QString &translated,
+                               const QString &fromLang, const QString &toLang)
 {
-    // 显示在单词标签
+    // 显示原始文本
     ui->danciLabel->setText(original);
 
-    // 显示语言方向
-    QString langDir = QString("%1 → %2").arg(fromLang.toUpper()).arg(toLang.toUpper());
-    ui->yinbiaoLabel->setText(langDir);
-
-    // 显示在释义文本框
+    // 显示翻译结果
     ui->shiyitextEdit->setPlainText(translated);
 
-    // 在例句文本框显示更多信息
-    QString exampleText = QString("翻译结果：\n"
+    // 生成例句显示
+    QString exampleText = QString("翻译详情：\n"
+                                  "─────────────────\n"
                                   "原文：%1\n"
-                                  "翻译：%2\n\n"
-                                  "语言方向：%3\n\n"
-                                  "示例：\n"
-                                  "1. This is a test.\n"
-                                  "    这是一个测试。\n"
-                                  "2. The translation is completed.\n"
-                                  "    翻译已完成。")
+                                  "翻译：%2\n"
+                                  "─────────────────\n"
+                                  "语言方向：%3 → %4")
                               .arg(original)
                               .arg(translated)
-                              .arg(langDir);
+                              .arg(fromLang.toUpper())
+                              .arg(toLang.toUpper());
 
     ui->lijutextEdit->setPlainText(exampleText);
 
@@ -225,14 +223,22 @@ void MainWindow::displayTranslationResult(const QString &original,
 }
 
 // 显示错误
-void MainWindow::showError(const QString &message)
+void MainWindow::displayError(const QString &message)
 {
     qDebug() << "错误:" << message;
 
+    // 显示错误信息
     ui->danciLabel->setText("翻译失败");
-    ui->yinbiaoLabel->setText("");
     ui->shiyitextEdit->setPlainText("错误: " + message);
-    ui->lijutextEdit->setPlainText("请检查网络连接或输入内容");
 
-    QMessageBox::critical(this, "错误", message);
+    QString errorExample = QString("错误信息：%1\n"
+                                   "─────────────────\n"
+                                   "可能原因：\n"
+                                   "1. 网络连接问题\n"
+                                   "2. API密钥无效\n"
+                                   "3. 输入内容过长")
+                               .arg(message);
+    ui->lijutextEdit->setPlainText(errorExample);
+
+    QMessageBox::warning(this, "翻译错误", message);
 }
