@@ -76,8 +76,6 @@ void MainWindow::on_btnqingchu_clicked()
     ui->danciLabel->clear();
     ui->yinbiaoLabel->clear();
     ui->cixingLabel->clear();  // 清空词性Label
-    ui->cixingLabel->setText("(等待查询)");  // 恢复初始状态
-
     ui->shiyitextEdit->clear();
     ui->lijutextEdit->clear();
 
@@ -239,7 +237,7 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
     }
 
     // 显示音标
-    if (!phonetic.isEmpty() && phonetic != "/?" && phonetic != "//") {
+    if (!phonetic.isEmpty() && phonetic != "/?" && phonetic != "//" && phonetic != "\\") {
         ui->yinbiaoLabel->setText(phonetic);
     } else {
         ui->yinbiaoLabel->setText("(无音标)");
@@ -252,8 +250,12 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
     QStringList allSynonyms;   // 同义词列表
     QStringList allAntonyms;   // 反义词列表
 
+    qDebug() << "=== 开始解析字典数据 ===";
+    qDebug() << "单词:" << word;
+
     if (firstEntry.contains("meanings")) {
         QJsonArray meanings = firstEntry["meanings"].toArray();
+        qDebug() << "找到" << meanings.size() << "个词性";
 
         // 基本释义：每个词性的第一个定义
         basicDefinitionText += "【基本释义】\n";
@@ -261,6 +263,7 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
         for (int i = 0; i < meanings.size() && i < 3; i++) { // 最多3个词性
             QJsonObject meaning = meanings[i].toObject();
             QString pos = meaning["partOfSpeech"].toString();
+            qDebug() << "词性" << i+1 << ":" << pos;
 
             // 转换词性缩写
             QString posAbbr = pos;
@@ -275,31 +278,63 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
 
             if (meaning.contains("definitions")) {
                 QJsonArray definitions = meaning["definitions"].toArray();
+                qDebug() << "词性" << pos << "有" << definitions.size() << "个定义";
+
                 if (!definitions.isEmpty()) {
                     // 只取第一个定义作为基本释义
                     QJsonObject firstDefinition = definitions[0].toObject();
                     QString def = firstDefinition["definition"].toString();
                     basicDefinitionText += QString("%1 %2\n").arg(posAbbr).arg(def);
+                    qDebug() << "基本释义:" << def;
 
-                    // 收集同义词和反义词
+                    // 收集同义词和反义词 - 从definition层级
                     if (firstDefinition.contains("synonyms")) {
                         QJsonArray synonyms = firstDefinition["synonyms"].toArray();
+                        qDebug() << "definition层级同义词数量:" << synonyms.size();
                         for (const QJsonValue &synonym : synonyms) {
                             QString syn = synonym.toString();
                             if (!syn.isEmpty() && !allSynonyms.contains(syn)) {
                                 allSynonyms.append(syn);
+                                qDebug() << "添加definition层级同义词:" << syn;
                             }
                         }
                     }
 
                     if (firstDefinition.contains("antonyms")) {
                         QJsonArray antonyms = firstDefinition["antonyms"].toArray();
+                        qDebug() << "definition层级反义词数量:" << antonyms.size();
                         for (const QJsonValue &antonym : antonyms) {
                             QString ant = antonym.toString();
                             if (!ant.isEmpty() && !allAntonyms.contains(ant)) {
                                 allAntonyms.append(ant);
+                                qDebug() << "添加definition层级反义词:" << ant;
                             }
                         }
+                    }
+                }
+            }
+
+            // 关键修改：同时从meaning层级提取同义词和反义词
+            if (meaning.contains("synonyms")) {
+                QJsonArray synonyms = meaning["synonyms"].toArray();
+                qDebug() << "meaning层级同义词数量:" << synonyms.size();
+                for (const QJsonValue &synonym : synonyms) {
+                    QString syn = synonym.toString();
+                    if (!syn.isEmpty() && !allSynonyms.contains(syn)) {
+                        allSynonyms.append(syn);
+                        qDebug() << "添加meaning层级同义词:" << syn;
+                    }
+                }
+            }
+
+            if (meaning.contains("antonyms")) {
+                QJsonArray antonyms = meaning["antonyms"].toArray();
+                qDebug() << "meaning层级反义词数量:" << antonyms.size();
+                for (const QJsonValue &antonym : antonyms) {
+                    QString ant = antonym.toString();
+                    if (!ant.isEmpty() && !allAntonyms.contains(ant)) {
+                        allAntonyms.append(ant);
+                        qDebug() << "添加meaning层级反义词:" << ant;
                     }
                 }
             }
@@ -307,23 +342,46 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
 
         // 添加同义词
         if (!allSynonyms.isEmpty()) {
+            qDebug() << "总共找到同义词:" << allSynonyms.size() << "个";
             // 限制同义词数量
             if (allSynonyms.size() > 6) {
                 allSynonyms = allSynonyms.mid(0, 6);
             }
             basicDefinitionText += "\n【同义词】\n";
-            basicDefinitionText += "  " + allSynonyms.join("  ") + "\n";
+            basicDefinitionText += "  ";
+            for (int i = 0; i < allSynonyms.size(); i++) {
+                basicDefinitionText += allSynonyms[i];
+                if (i < allSynonyms.size() - 1) {
+                    basicDefinitionText += ", ";
+                }
+            }
+            basicDefinitionText += "\n";
+        } else {
+            qDebug() << "未找到同义词";
         }
 
         // 添加反义词
         if (!allAntonyms.isEmpty()) {
+            qDebug() << "总共找到反义词:" << allAntonyms.size() << "个";
             // 限制反义词数量
             if (allAntonyms.size() > 4) {
                 allAntonyms = allAntonyms.mid(0, 4);
             }
             basicDefinitionText += "\n【反义词】\n";
-            basicDefinitionText += "  " + allAntonyms.join("  ") + "\n";
+            basicDefinitionText += "  ";
+            for (int i = 0; i < allAntonyms.size(); i++) {
+                basicDefinitionText += allAntonyms[i];
+                if (i < allAntonyms.size() - 1) {
+                    basicDefinitionText += ", ";
+                }
+            }
+            basicDefinitionText += "\n";
+        } else {
+            qDebug() << "未找到反义词";
         }
+    } else {
+        qDebug() << "未找到meanings字段";
+        basicDefinitionText = "未找到详细释义";
     }
 
     // 如果基本释义为空，显示提示
@@ -359,6 +417,7 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
                             }
                             exampleText += QString("%1. %2").arg(exampleCount).arg(example);
                             exampleCount++;
+                            qDebug() << "找到例句:" << example;
                         }
                     }
                 }
@@ -369,6 +428,7 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
     // 如果没有找到例句，添加提示
     if (!hasExamples) {
         exampleText += "暂无例句";
+        qDebug() << "未找到例句";
     }
 
     // 4. 更新UI显示
@@ -389,10 +449,20 @@ void MainWindow::parseDictionaryData(const QByteArray &data)
     // 更新例句文本框
     ui->lijutextEdit->setPlainText(exampleText);
 
-    qDebug() << "字典查询完成，音标:" << phonetic
-             << "，同义词:" << allSynonyms.size()
-             << "个，反义词:" << allAntonyms.size() << "个"
-             << "，例句数:" << (hasExamples ? "有" : "无");
+    qDebug() << "=== 字典查询完成 ===";
+    qDebug() << "单词:" << word;
+    qDebug() << "音标:" << phonetic;
+    qDebug() << "同义词数量:" << allSynonyms.size();
+    qDebug() << "反义词数量:" << allAntonyms.size();
+    qDebug() << "是否有例句:" << hasExamples;
+
+    // 输出调试信息
+    if (!allSynonyms.isEmpty()) {
+        qDebug() << "同义词列表:" << allSynonyms;
+    }
+    if (!allAntonyms.isEmpty()) {
+        qDebug() << "反义词列表:" << allAntonyms;
+    }
 }
 
 // 网络响应处理
