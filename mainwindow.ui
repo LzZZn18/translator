@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>522</width>
-    <height>396</height>
+    <width>505</width>
+    <height>388</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -70,7 +70,7 @@
       <item>
        <widget class="QTabWidget" name="tabWidget">
         <property name="currentIndex">
-         <number>1</number>
+         <number>0</number>
         </property>
         <widget class="QWidget" name="tab">
          <attribute name="title">
@@ -84,8 +84,8 @@
             </property>
             <property name="sizeHint" stdset="0">
              <size>
-              <width>17</width>
-              <height>7</height>
+              <width>14</width>
+              <height>13</height>
              </size>
             </property>
            </spacer>
@@ -97,14 +97,14 @@
             </property>
             <property name="sizeHint" stdset="0">
              <size>
-              <width>24</width>
-              <height>20</height>
+              <width>40</width>
+              <height>17</height>
              </size>
             </property>
            </spacer>
           </item>
           <item row="1" column="1">
-           <layout class="QHBoxLayout" name="horizontalLayout_5">
+           <layout class="QHBoxLayout" name="horizontalLayout_6">
             <item>
              <layout class="QVBoxLayout" name="verticalLayout_5">
               <item>
@@ -118,6 +118,24 @@
                 </item>
                 <item>
                  <widget class="QLabel" name="danciLabel">
+                  <property name="text">
+                   <string/>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_5">
+                <item>
+                 <widget class="QLabel" name="label_6">
+                  <property name="text">
+                   <string>词性：</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QLabel" name="cixingLabel">
                   <property name="text">
                    <string/>
                   </property>
@@ -181,8 +199,8 @@
             </property>
             <property name="sizeHint" stdset="0">
              <size>
-              <width>24</width>
-              <height>20</height>
+              <width>39</width>
+              <height>17</height>
              </size>
             </property>
            </spacer>
@@ -194,8 +212,8 @@
             </property>
             <property name="sizeHint" stdset="0">
              <size>
-              <width>20</width>
-              <height>7</height>
+              <width>18</width>
+              <height>0</height>
              </size>
             </property>
            </spacer>

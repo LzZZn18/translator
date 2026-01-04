@@ -38,10 +38,16 @@ private:
     void queryDictionary(const QString &word);
     void parseDictionaryData(const QByteArray &data);
 
+    // 新增：从字典数据中提取词性的函数
+    QString extractPartOfSpeech(const QJsonArray &entries);
+
+    QString formatDictionaryResult(const QJsonArray &entries);
+
     // 现有功能
     void translateWithBaiduAPI(const QString &text, const QString &from, const QString &to);
     void displayResult(const QString &original, const QString &translated,
-                       const QString &fromLang, const QString &toLang);
+                       const QString &fromLang, const QString &toLang,
+                       const QString &partOfSpeech = ""); // 新增参数
     void displayError(const QString &message);
 };
 #endif // MAINWINDOW_H
