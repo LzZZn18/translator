@@ -117,13 +117,10 @@ void MainWindow::on_btnfanyi_clicked()
     if (fromLang == "en") {
         // 英译中：显示查询中
         ui->cixingLabel->setText("查询中...");
-        ui->cixingLabel->setStyleSheet("color: #FF6600; font-style: italic;");
     } else {
         // 中译英：不显示词性（隐藏或显示空值）
         ui->cixingLabel->clear();
         ui->cixingLabel->setText("");  // 清空文本
-        // 可选：设置为不可见
-        // ui->cixingLabel->setVisible(false);
     }
 
     // 显示翻译中状态
@@ -140,9 +137,6 @@ void MainWindow::on_btnfanyi_clicked()
     if (isEnglishWord) {
         ui->yinbiaoLabel->setText("查询音标中...");
         queryDictionary(text);
-    } else {
-        // 中译英时，音标显示语言方向
-        ui->yinbiaoLabel->setText("翻译中...");
     }
 }
 // 调用百度翻译API
