@@ -187,29 +187,50 @@ void MainWindow::onTranslationResult(const QString &original, const QString &tra
 {
     displayResult(original, translated, fromLang, toLang);
 
-    // 更新例句框中的翻译结果
-    QString exampleText = ui->lijutextEdit->toPlainText();
-    if (exampleText.contains("等待翻译结果...")) {
-        QString newExampleText = QString("【翻译结果】\n"
-                                         "─────────────────\n"
-                                         "原文: %1\n"
-                                         "翻译: %2\n"
-                                         "─────────────────\n"
-                                         "语言: %3 → %4")
-                                     .arg(original)
-                                     .arg(translated)
-                                     .arg(fromLang.toUpper())
-                                     .arg(toLang.toUpper());
+    // 检查当前是否在例句标签页
+    bool isExampleTab = (ui->tabWidget->currentIndex() == 1); // 假设例句是第2个标签页
 
-        // 如果已经有例句，保持例句
-        if (exampleText.contains("【例句】")) {
-            int exampleIndex = exampleText.indexOf("【例句】");
-            newExampleText += exampleText.mid(exampleIndex);
-        } else {
-            newExampleText += "\n─────────────────\n【例句】\n(例句加载中...)";
+    // 如果是英译中，只更新例句文本框
+    if (fromLang == "en") {
+        // 获取当前例句框内容
+        QString exampleText = ui->lijutextEdit->toPlainText();
+
+        // 检查是否已经有字典查询结果
+        bool hasDictionaryExamples = exampleText.contains("【例句】") &&
+                                     !exampleText.contains("例句加载中");
+
+        if (!hasDictionaryExamples) {
+            // 如果没有字典例句，保持简洁的翻译结果显示
+            if (isExampleTab) {
+                // 如果在例句标签页，只显示翻译结果
+                QString newExampleText = QString("原文: %1\n"
+                                                 "翻译: %2\n"
+                                                 "─────────────────\n"
+                                                 "语言: %3 → %4")
+                                             .arg(original)
+                                             .arg(translated)
+                                             .arg(fromLang.toUpper())
+                                             .arg(toLang.toUpper());
+                ui->lijutextEdit->setPlainText(newExampleText);
+            } else {
+                // 如果在基本释义标签页，保持原有显示
+                ui->lijutextEdit->setPlainText(QString("翻译结果: %1 → %2").arg(original).arg(translated));
+            }
         }
-
-        ui->lijutextEdit->setPlainText(newExampleText);
+        // 如果有字典例句，保持字典查询的结果不变
+    } else {
+        // 中译英时的处理
+        QString exampleText = QString("【翻译结果】\n"
+                                      "─────────────────\n"
+                                      "原文: %1\n"
+                                      "翻译: %2\n"
+                                      "─────────────────\n"
+                                      "语言: %3 → %4")
+                                  .arg(original)
+                                  .arg(translated)
+                                  .arg(fromLang.toUpper())
+                                  .arg(toLang.toUpper());
+        ui->lijutextEdit->setPlainText(exampleText);
     }
 }
 
@@ -321,7 +342,7 @@ void MainWindow::onDictionaryResult(const QString &word,
     }
 
     if (!definitionText.isEmpty() && !currentTranslation.contains("基本释义")) {
-        QString finalText = currentTranslation + "\n\n─────────────────\n\n" + definitionText;
+        QString finalText = currentTranslation + "\n─────────────────\n" + definitionText;
         ui->shiyitextEdit->setPlainText(finalText);
     }
 
