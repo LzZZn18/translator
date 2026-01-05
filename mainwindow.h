@@ -32,7 +32,7 @@ private slots:
     void on_btnfanyi_clicked();
     void onNetworkReply(QNetworkReply *reply);
 
-    // 新增：用于接收模块信号的槽函数
+    //用于接收模块信号的槽函数
     void onTranslationResult(const QString &original, const QString &translated,
                              const QString &fromLang, const QString &toLang);
     void onDictionaryResult(const QString &word,
@@ -44,9 +44,12 @@ private slots:
                             const QString &antonyms);
     void onTranslationError(const QString &message);
 
-    // 新增：历史记录相关槽函数
+    //历史记录相关槽函数
     void saveToHistory(const QString &word, const QString &translation,
                        const QString &sourceLang = "en", const QString &targetLang = "zh");
+
+    // 新增：搜索历史记录
+    void on_btnSearchlishi_clicked();
 
 private:
     Ui::MainWindow *ui;
@@ -65,6 +68,9 @@ private:
                        const QString &fromLang, const QString &toLang,
                        const QString &partOfSpeech = "");
     void displayError(const QString &message);
+
+    //搜索历史记录函数
+    void searchHistory(const QString &keyword);
 
     QSqlDatabase m_db;
 };
