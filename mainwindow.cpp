@@ -50,9 +50,15 @@ MainWindow::MainWindow(QWidget *parent)
                 qDebug() << "字典查询错误:" << error;
             });
 
-    // 新增：连接生词本搜索按钮
+    // 连接生词本搜索按钮
     connect(ui->btnSearchscbook, &QPushButton::clicked,
             this, &MainWindow::on_btnSearchscbook_clicked);
+
+    // 新增：连接清除按钮
+    connect(ui->btnClearlishi, &QPushButton::clicked,
+            this, &MainWindow::on_btnClearlishi_clicked);
+    connect(ui->btnClearscbook, &QPushButton::clicked,
+            this, &MainWindow::on_btnClearscbook_clicked);
 
     // 初始化UI
     initUI();
@@ -1019,5 +1025,25 @@ void MainWindow::searchVocabulary(const QString &keyword)
     }
 
     qDebug() << "生词本搜索完成，共找到" << row << "条匹配记录";
+}
+
+
+void MainWindow::on_btnClearlishi_clicked()
+{
+    qDebug() << "清除历史记录搜索";
+    ui->lishilineEdit->clear();
+    refreshHistoryTable();
+    ui->lishilineEdit->clearFocus();
+    qDebug() << "历史记录搜索已清除，显示所有记录";
+}
+
+
+void MainWindow::on_btnClearscbook_clicked()
+{
+    qDebug() << "清除生词本搜索";
+    ui->scbooklineEdit->clear();
+    refreshVocabularyTable();
+    ui->scbooklineEdit->clearFocus();
+    qDebug() << "生词本搜索已清除，显示所有记录";
 }
 

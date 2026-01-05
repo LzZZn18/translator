@@ -58,6 +58,9 @@ private slots:
     // 新增：生词本搜索功能
     void on_btnSearchscbook_clicked();
 
+    // 新增：清除搜索功能
+    void on_btnClearlishi_clicked();  // 清除历史记录搜索
+    void on_btnClearscbook_clicked(); // 清除生词本搜索
 
 private:
     Ui::MainWindow *ui;
