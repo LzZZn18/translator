@@ -20,56 +20,64 @@ IDatabase::~IDatabase()
 
 bool IDatabase::initialize(const QString &dbPath)
 {
-    qDebug() << "开始初始化数据库，路径:" << dbPath;
+    qDebug() << "开始初始化数据库...";
 
-    QDir dir;
-    qDebug() << "当前目录:" << dir.absolutePath();
-    qDebug() << "数据库文件路径:" << dir.absoluteFilePath(dbPath);
+    // 1. 检查SQLite驱动是否可用
+    QStringList drivers = QSqlDatabase::drivers();
+    qDebug() << "可用的数据库驱动:" << drivers;
 
-    m_db = QSqlDatabase::addDatabase("QSQLITE");
-
-    // 如果传入的是相对路径，转换为绝对路径
-    QString absoluteDbPath = dbPath;
-    if (QDir::isRelativePath(dbPath)) {
-        absoluteDbPath = dir.absoluteFilePath(dbPath);
+    if (!drivers.contains("QSQLITE")) {
+        qDebug() << "错误：SQLite驱动不可用";
+        qDebug() << "请确保.pro文件中包含: QT += sql";
+        emit databaseError("SQLite驱动不可用");
+        return false;
     }
 
-    m_db.setDatabaseName(absoluteDbPath);
-    qDebug() << "使用的绝对路径:" << m_db.databaseName();
+    // 2. 创建数据库连接
+    m_db = QSqlDatabase::addDatabase("QSQLITE");
+    if (!m_db.isValid()) {
+        qDebug() << "错误：数据库连接无效";
+        emit databaseError("数据库连接无效");
+        return false;
+    }
 
-    // 1. 设置SQLite数据库驱动
-    m_db = QSqlDatabase::addDatabase("QSQLITE", "translation_connection");
-    qDebug() << "数据库驱动设置完成，是否有效:" << m_db.isValid();
+    // 3. 设置数据库路径
+    QDir dir;
+    QString absolutePath;
 
-    // 2. 设置数据库文件路径
-    m_db.setDatabaseName(dbPath);
-    qDebug() << "数据库文件路径设置:" << m_db.databaseName();
+    if (QDir::isRelativePath(dbPath)) {
+        absolutePath = dir.absoluteFilePath(dbPath);
+    } else {
+        absolutePath = dbPath;
+    }
 
-    // 3. 尝试打开数据库
+    qDebug() << "数据库文件路径:" << absolutePath;
+    m_db.setDatabaseName(absolutePath);
+
+    // 4. 尝试打开数据库
     if (!m_db.open()) {
         QString error = QString("无法打开数据库: %1").arg(m_db.lastError().text());
         qDebug() << error;
+        qDebug() << "数据库文件是否存在:" << QFile::exists(absolutePath);
         emit databaseError(error);
-        emit databaseInitialized(false);
         return false;
     }
 
     qDebug() << "数据库打开成功";
+    qDebug() << "数据库连接名称:" << m_db.connectionName();
+    qDebug() << "数据库文件名:" << m_db.databaseName();
+    qDebug() << "数据库是否开启:" << m_db.isOpen();
 
-    // 4. 创建表
+    // 5. 创建表
     if (!createTables()) {
-        QString error = "创建数据库表失败";
-        qDebug() << error;
-        emit databaseError(error);
-        emit databaseInitialized(false);
+        qDebug() << "创建表失败";
+        m_db.close();
         return false;
     }
 
-    qDebug() << "数据库表创建完成";
-
     m_isInitialized = true;
+    qDebug() << "数据库初始化完成";
     emit databaseInitialized(true);
-    qDebug() << "数据库初始化完成，状态:" << m_isInitialized;
 
     return true;
 }

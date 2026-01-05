@@ -3,8 +3,9 @@
 
 #include <QMainWindow>
 #include <QNetworkAccessManager>
-#include <QNetworkReply>  // 必须添加这行
+#include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QSqlDatabase>
 #include "idatabase.h"
 
 // 前置声明
@@ -54,7 +55,6 @@ private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *networkManager;
     IDatabase *m_database;
-    QSqlDatabase m_db;
 
     // 模块指针
     APIManager *apiManager;
@@ -68,5 +68,7 @@ private:
                        const QString &fromLang, const QString &toLang,
                        const QString &partOfSpeech = "");
     void displayError(const QString &message);
+
+    QSqlDatabase m_db;
 };
 #endif // MAINWINDOW_H

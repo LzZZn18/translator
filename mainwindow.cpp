@@ -174,6 +174,8 @@ void MainWindow::refreshHistoryTable()
     // 清空表格
     model->removeRows(0, model->rowCount());
 
+    QSqlDatabase db = m_database->getDatabase();
+
     // 查询数据库
     QSqlQuery query = m_database->getDatabase().exec(
         "SELECT id, word, translation, phonetic, part_of_speech, "
@@ -219,6 +221,12 @@ void MainWindow::saveToHistory(const QString &word, const QString &translation,
 {
     if (!m_database->isInitialized()) {
         qDebug() << "数据库未初始化，无法保存历史记录";
+        return;
+    }
+
+    QSqlDatabase db = m_database->getDatabase();
+    if (!db.isOpen()) {
+        qDebug() << "数据库未打开，无法保存历史记录";
         return;
     }
 
@@ -543,7 +551,8 @@ void MainWindow::onDictionaryResult(const QString &word,
 
     // 更新历史记录中的音标和词性信息
     if (m_database->isInitialized()) {
-        QSqlQuery query(m_db);
+        QSqlDatabase db = m_database->getDatabase();
+        QSqlQuery query(db);
         QString sql = "UPDATE translation_history SET phonetic = ?, part_of_speech = ? "
                       "WHERE word = ? ORDER BY query_time DESC LIMIT 1";
 
