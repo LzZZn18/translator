@@ -43,11 +43,18 @@ private slots:
                             const QString &antonyms);
     void onTranslationError(const QString &message);
 
+    // 新增：历史记录相关槽函数
+
+    void saveToHistory(const QString &word, const QString &translation,
+                       const QString &phonetic = "", const QString &partOfSpeech = "",
+                       const QString &sourceLang = "en", const QString &targetLang = "zh");
+
 
 private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *networkManager;
     IDatabase *m_database;
+    QSqlDatabase m_db;
 
     // 模块指针
     APIManager *apiManager;
@@ -55,6 +62,8 @@ private:
     Dictionary *dictionary;
 
     void initUI();
+    void initHistoryTable();
+    void refreshHistoryTable();
     void displayResult(const QString &original, const QString &translated,
                        const QString &fromLang, const QString &toLang,
                        const QString &partOfSpeech = "");

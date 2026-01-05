@@ -47,9 +47,13 @@ public:
     bool testConnection();
     int getRecordCount();
 
+    QSqlDatabase getDatabase() const { return m_db; }
+
 signals:
     void databaseError(const QString &error);
     void databaseInitialized(bool success);
+
+    void historyRecordAdded(const HistoryRecord &record);
 
 private:
     QSqlDatabase m_db;
