@@ -254,7 +254,7 @@
     <item>
      <widget class="QTabWidget" name="tabWidget_2">
       <property name="currentIndex">
-       <number>1</number>
+       <number>0</number>
       </property>
       <widget class="QWidget" name="tab_2">
        <attribute name="title">
@@ -294,7 +294,7 @@
           <item>
            <layout class="QHBoxLayout" name="horizontalLayout_8">
             <item>
-             <widget class="QLineEdit" name="lineEdit_2"/>
+             <widget class="QLineEdit" name="scbooklineEdit"/>
             </item>
             <item>
              <widget class="QPushButton" name="btnSearchscbook">
@@ -306,7 +306,7 @@
            </layout>
           </item>
           <item>
-           <widget class="QTableView" name="tableView_2"/>
+           <widget class="QTableView" name="scbooktableView"/>
           </item>
          </layout>
         </item>
