@@ -5,6 +5,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>  // 必须添加这行
 #include <QNetworkRequest>
+#include "idatabase.h"
 
 // 前置声明
 class QNetworkAccessManager;
@@ -46,6 +47,7 @@ private slots:
 private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *networkManager;
+    IDatabase *m_database;
 
     // 模块指针
     APIManager *apiManager;

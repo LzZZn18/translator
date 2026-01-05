@@ -3,6 +3,7 @@ QT += core gui network
 QT += core
 QT       += sql
 QT += widgets network
+QT += core gui widgets network sql
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 CONFIG += c++17
@@ -14,6 +15,7 @@ CONFIG += c++17
 SOURCES += \
     apimanager.cpp \
     dictionary.cpp \
+    idatabase.cpp \
     main.cpp \
     mainwindow.cpp \
     translator.cpp
@@ -21,6 +23,7 @@ SOURCES += \
 HEADERS += \
     apimanager.h \
     dictionary.h \
+    idatabase.h \
     mainwindow.h \
     translator.h \
     uihelper.h

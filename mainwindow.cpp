@@ -3,6 +3,7 @@
 #include "apimanager.h"
 #include "translator.h"
 #include "dictionary.h"
+#include "idatabase.h"
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QUrl>
@@ -19,6 +20,8 @@ MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
     , networkManager(new QNetworkAccessManager(this))
+    ,m_database(new IDatabase(this))
+
 {
     ui->setupUi(this);
 
@@ -47,6 +50,30 @@ MainWindow::MainWindow(QWidget *parent)
     // 连接网络响应信号
     connect(networkManager, &QNetworkAccessManager::finished,
             this, &MainWindow::onNetworkReply);
+
+    qDebug() << "主窗口构造函数开始";
+
+    // 连接数据库初始化信号
+    connect(m_database, &IDatabase::databaseInitialized,
+            this, [](bool success) {
+                qDebug() << "数据库初始化结果:" << (success ? "成功" : "失败");
+            });
+
+    // 初始化数据库
+    bool dbSuccess = m_database->initialize();
+    qDebug() << "数据库初始化调用结果:" << dbSuccess;
+
+    if (dbSuccess) {
+        // 测试数据库连接
+        bool testResult = m_database->testConnection();
+        qDebug() << "数据库连接测试:" << (testResult ? "成功" : "失败");
+
+        // 获取记录数
+        int count = m_database->getRecordCount();
+        qDebug() << "当前历史记录数:" << count;
+    } else {
+        qDebug() << "数据库初始化失败";
+    }
 
     qDebug() << "主窗口初始化完成";
 }
