@@ -617,8 +617,6 @@ void MainWindow::onDictionaryResult(const QString &word,
         QString finalExample = pureExample + "\n─────────────────\n【例句】\n" + example;
         ui->lijutextEdit->setPlainText(finalExample);
     }
-
-    qDebug() << "字典结果处理完成";
 }
 
 void MainWindow::on_btnSearchlishi_clicked()
@@ -812,12 +810,6 @@ bool MainWindow::addToVocabulary(const QString &word, const QString &translation
     record.sourceLang = sourceLang;
     record.targetLang = targetLang;
     record.addTime = QDateTime::currentDateTime();
-
-    qDebug() << "=== 添加到生词本 ===";
-    qDebug() << "单词:" << word;
-    qDebug() << "翻译:" << translation;
-    qDebug() << "源语言:" << sourceLang;
-    qDebug() << "目标语言:" << targetLang;
 
     if (m_database->addVocabularyRecord(record)) {
         qDebug() << "成功添加到生词本:" << word;
@@ -1030,20 +1022,16 @@ void MainWindow::searchVocabulary(const QString &keyword)
 
 void MainWindow::on_btnClearlishi_clicked()
 {
-    qDebug() << "清除历史记录搜索";
     ui->lishilineEdit->clear();
     refreshHistoryTable();
     ui->lishilineEdit->clearFocus();
-    qDebug() << "历史记录搜索已清除，显示所有记录";
 }
 
 
 void MainWindow::on_btnClearscbook_clicked()
 {
-    qDebug() << "清除生词本搜索";
     ui->scbooklineEdit->clear();
     refreshVocabularyTable();
     ui->scbooklineEdit->clearFocus();
-    qDebug() << "生词本搜索已清除，显示所有记录";
 }
 
