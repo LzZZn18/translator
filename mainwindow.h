@@ -45,11 +45,8 @@ private slots:
     void onTranslationError(const QString &message);
 
     // 新增：历史记录相关槽函数
-
     void saveToHistory(const QString &word, const QString &translation,
-                       const QString &phonetic = "", const QString &partOfSpeech = "",
                        const QString &sourceLang = "en", const QString &targetLang = "zh");
-
 
 private:
     Ui::MainWindow *ui;

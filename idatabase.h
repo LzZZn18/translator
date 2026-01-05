@@ -8,23 +8,19 @@
 #include <QDateTime>
 #include <QDebug>
 
-
 // 简化的历史记录数据结构
 struct HistoryRecord {
-    int id;
     QString word;           // 查询的单词
     QString translation;    // 翻译结果
-    QString phonetic;       // 音标
-    QString partOfSpeech;   // 词性
     QString sourceLang;     // 源语言
     QString targetLang;     // 目标语言
     QDateTime queryTime;    // 查询时间
 
-    HistoryRecord() : id(-1) {}
+    HistoryRecord() {}
 
     QString toString() const {
-        return QString("HistoryRecord{id:%1, word:%2, time:%3}")
-        .arg(id).arg(word).arg(queryTime.toString("yyyy-MM-dd hh:mm:ss"));
+        return QString("HistoryRecord{word:%1, time:%2}")
+        .arg(word).arg(queryTime.toString("yyyy-MM-dd hh:mm:ss"));
     }
 };
 

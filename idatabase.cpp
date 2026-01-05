@@ -102,11 +102,8 @@ bool IDatabase::createHistoryTable()
 
     QString sql =
         "CREATE TABLE IF NOT EXISTS translation_history ("
-        "    id INTEGER PRIMARY KEY AUTOINCREMENT,"
         "    word TEXT NOT NULL,"
         "    translation TEXT,"
-        "    phonetic TEXT,"
-        "    part_of_speech TEXT,"
         "    source_lang TEXT DEFAULT 'en',"
         "    target_lang TEXT DEFAULT 'zh',"
         "    query_time DATETIME DEFAULT CURRENT_TIMESTAMP"

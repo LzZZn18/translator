@@ -136,21 +136,18 @@ void MainWindow::initHistoryTable()
     // 设置模型
     QStandardItemModel *model = new QStandardItemModel(this);
 
-    // 设置表头
-    QStringList headers = {"ID", "单词", "翻译", "音标", "词性", "语言方向", "查询时间"};
+    // 设置表头 - 只保留需要的字段
+    QStringList headers = {"单词", "翻译", "语言方向", "查询时间"};
     model->setHorizontalHeaderLabels(headers);
 
     tableView->setModel(model);
 
     // 设置列宽
     tableView->horizontalHeader()->setStretchLastSection(true);
-    tableView->setColumnWidth(0, 50);   // ID
-    tableView->setColumnWidth(1, 120);  // 单词
-    tableView->setColumnWidth(2, 200);  // 翻译
-    tableView->setColumnWidth(3, 100);  // 音标
-    tableView->setColumnWidth(4, 80);   // 词性
-    tableView->setColumnWidth(5, 100);  // 语言方向
-    tableView->setColumnWidth(6, 150);  // 查询时间
+    tableView->setColumnWidth(0, 150);  // 单词
+    tableView->setColumnWidth(1, 250);  // 翻译
+    tableView->setColumnWidth(2, 100);  // 语言方向
+    tableView->setColumnWidth(3, 150);  // 查询时间
 
     qDebug() << "历史记录表格(QTableView)初始化完成";
 }
@@ -163,49 +160,59 @@ void MainWindow::refreshHistoryTable()
         return;
     }
 
-    QTableView *tableView = ui->lishitableView;  // 改为QTableView*
+    QTableView *tableView = ui->lishitableView;
     QStandardItemModel *model = qobject_cast<QStandardItemModel*>(tableView->model());
 
     if (!model) {
         model = new QStandardItemModel(this);
         tableView->setModel(model);
+
+        // 设置表头
+        QStringList headers = {"单词", "翻译", "语言方向", "查询时间"};
+        model->setHorizontalHeaderLabels(headers);
     }
 
     // 清空表格
     model->removeRows(0, model->rowCount());
 
+    // 使用 m_database 获取数据库连接
     QSqlDatabase db = m_database->getDatabase();
+    QSqlQuery query(db);
 
-    // 查询数据库
-    QSqlQuery query = m_database->getDatabase().exec(
-        "SELECT id, word, translation, phonetic, part_of_speech, "
-        "source_lang, target_lang, query_time FROM translation_history "
+    bool success = query.exec(
+        "SELECT word, translation, source_lang, target_lang, query_time "
+        "FROM translation_history "
         "ORDER BY query_time DESC"
         );
+
+    if (!success) {
+        qDebug() << "查询历史记录失败:" << query.lastError().text();
+        return;
+    }
 
     int row = 0;
     while (query.next()) {
         // 添加行
         QList<QStandardItem*> rowItems;
 
-        // ID
-        rowItems.append(new QStandardItem(query.value("id").toString()));
         // 单词
-        rowItems.append(new QStandardItem(query.value("word").toString()));
+        QString word = query.value("word").toString();
+        rowItems.append(new QStandardItem(word));
+
         // 翻译
-        rowItems.append(new QStandardItem(query.value("translation").toString()));
-        // 音标
-        rowItems.append(new QStandardItem(query.value("phonetic").toString()));
-        // 词性
-        rowItems.append(new QStandardItem(query.value("part_of_speech").toString()));
+        QString translation = query.value("translation").toString();
+        rowItems.append(new QStandardItem(translation));
+
         // 语言方向
         QString langDir = QString("%1→%2")
                               .arg(query.value("source_lang").toString())
                               .arg(query.value("target_lang").toString());
         rowItems.append(new QStandardItem(langDir));
+
         // 查询时间
         QDateTime queryTime = query.value("query_time").toDateTime();
-        rowItems.append(new QStandardItem(queryTime.toString("yyyy-MM-dd hh:mm:ss")));
+        QString timeStr = queryTime.toString("yyyy-MM-dd hh:mm:ss");
+        rowItems.append(new QStandardItem(timeStr));
 
         model->appendRow(rowItems);
         row++;
@@ -216,7 +223,6 @@ void MainWindow::refreshHistoryTable()
 
 // 保存到历史记录
 void MainWindow::saveToHistory(const QString &word, const QString &translation,
-                               const QString &phonetic, const QString &partOfSpeech,
                                const QString &sourceLang, const QString &targetLang)
 {
     if (!m_database->isInitialized()) {
@@ -230,18 +236,25 @@ void MainWindow::saveToHistory(const QString &word, const QString &translation,
         return;
     }
 
-    QSqlQuery query(m_db);
-    QString sql = "INSERT INTO translation_history (word, translation, phonetic, part_of_speech, "
-                  "source_lang, target_lang, query_time) VALUES (?, ?, ?, ?, ?, ?, ?)";
+    qDebug() << "=== 保存历史记录参数 ===";
+    qDebug() << "单词:" << word;
+    qDebug() << "翻译:" << translation;
+    qDebug() << "源语言:" << sourceLang;
+    qDebug() << "目标语言:" << targetLang;
 
-    query.prepare(sql);
-    query.addBindValue(word);
-    query.addBindValue(translation);
-    query.addBindValue(phonetic);
-    query.addBindValue(partOfSpeech);
-    query.addBindValue(sourceLang);
-    query.addBindValue(targetLang);
-    query.addBindValue(QDateTime::currentDateTime());
+    QSqlQuery query(db);
+    query.prepare(
+        "INSERT INTO translation_history "
+        "(word, translation, source_lang, target_lang, query_time) "
+        "VALUES (:word, :translation, :source_lang, :target_lang, :query_time)"
+        );
+
+    // 绑定参数
+    query.bindValue(":word", word);
+    query.bindValue(":translation", translation);
+    query.bindValue(":source_lang", sourceLang);
+    query.bindValue(":target_lang", targetLang);
+    query.bindValue(":query_time", QDateTime::currentDateTime());
 
     if (!query.exec()) {
         qDebug() << "保存历史记录失败:" << query.lastError().text();
@@ -357,8 +370,6 @@ void MainWindow::onTranslationResult(const QString &original, const QString &tra
 {
     displayResult(original, translated, fromLang, toLang);
 
-    // 保存到历史记录
-    saveToHistory(original, translated, "", "", fromLang, toLang);
 
     // 检查当前是否在例句标签页
     bool isExampleTab = (ui->tabWidget->currentIndex() == 1); // 假设例句是第2个标签页
@@ -420,34 +431,70 @@ void MainWindow::displayResult(const QString &original, const QString &translate
     // 显示原始文本
     ui->danciLabel->setText(original);
 
-    // 如果传入了词性参数，更新词性Label
+    // 显示语言方向
+    QString langDir = QString("%1 → %2").arg(fromLang.toUpper()).arg(toLang.toUpper());
+
+    // 检查是否需要更新音标Label
+    QString currentPhonetic = ui->yinbiaoLabel->text();
+    if (currentPhonetic.isEmpty() ||
+        currentPhonetic == "查询音标中..." ||
+        currentPhonetic.contains("→")) {
+        // 中译英时显示语言方向
+        ui->yinbiaoLabel->setText(langDir);
+    }
+
+    // 更新词性Label
     if (!partOfSpeech.isEmpty()) {
         ui->cixingLabel->setText(partOfSpeech);
+    } else if (fromLang != "zh") {
+        ui->cixingLabel->setText("(未获取)");
+    } else {
+        ui->cixingLabel->clear();
     }
 
     // 显示翻译结果
     ui->shiyitextEdit->setPlainText(translated);
 
-    // 生成显示内容
+    // 生成例句显示
     QString exampleText = QString("【翻译结果】\n"
                                   "─────────────────\n"
-                                  "原文: %1\n"
-                                  "翻译: %2\n"
-                                  "语言: %3 → %4\n")
+                                  "原文：%1\n"
+                                  "翻译：%2\n"
+                                  "─────────────────\n"
+                                  "语言方向：%3")
                               .arg(original)
                               .arg(translated)
-                              .arg(fromLang.toUpper())
-                              .arg(toLang.toUpper());
-
-    // 如果有词性，添加到显示
-    if (!partOfSpeech.isEmpty()) {
-        exampleText += QString("词性: %1\n").arg(partOfSpeech);
-    }
+                              .arg(langDir);
 
     ui->lijutextEdit->setPlainText(exampleText);
 
-    qDebug() << "翻译完成:" << original << "->" << translated
-             << "词性:" << partOfSpeech;
+    // 保存到历史记录 - 关键修改
+    QString phonetic = ui->yinbiaoLabel->text();
+    QString partOfSpeechText = ui->cixingLabel->text();
+
+    // 调试输出
+    qDebug() << "=== 准备保存到历史记录 ===";
+    qDebug() << "音标Label值:" << phonetic;
+    qDebug() << "词性Label值:" << partOfSpeechText;
+
+    // 如果音标是语言方向，保存为空
+    if (phonetic == langDir) {
+        phonetic = "";
+    }
+
+    // 如果词性包含"(未获取)"，保存为空
+    if (partOfSpeechText.contains("未获取") || partOfSpeechText.isEmpty()) {
+        partOfSpeechText = "";
+    }
+
+    // 获取当前语言设置
+    QString langData = ui->yuyancomboBox->currentData().toString();
+    QStringList langs = langData.split("|");
+    QString sourceLang = langs[0];
+    QString targetLang = langs[1];
+
+    // 调用保存函数
+    saveToHistory(original, translated, sourceLang, targetLang);
 }
 
 // 显示错误
@@ -496,6 +543,8 @@ void MainWindow::onDictionaryResult(const QString &word,
     // 更新词性显示
     if (!partOfSpeech.isEmpty()) {
         ui->cixingLabel->setText(partOfSpeech);
+    } else {
+        ui->cixingLabel->setText("(未指定)");
     }
 
     // 更新释义框（基本释义页）
@@ -550,23 +599,38 @@ void MainWindow::onDictionaryResult(const QString &word,
     }
 
     // 更新历史记录中的音标和词性信息
-    if (m_database->isInitialized()) {
+    if (m_database && m_database->isInitialized()) {
         QSqlDatabase db = m_database->getDatabase();
-        QSqlQuery query(db);
-        QString sql = "UPDATE translation_history SET phonetic = ?, part_of_speech = ? "
-                      "WHERE word = ? ORDER BY query_time DESC LIMIT 1";
+        if (db.isOpen()) {
+            QSqlQuery query(db);
 
-        query.prepare(sql);
-        query.addBindValue(phonetic);
-        query.addBindValue(partOfSpeech);
-        query.addBindValue(word);
+            // 找到这个单词最新的历史记录并更新
+            query.prepare(
+                "UPDATE translation_history "
+                "SET phonetic = :phonetic, part_of_speech = :partOfSpeech "
+                "WHERE word = :word "
+                "ORDER BY query_time DESC "
+                "LIMIT 1"
+                );
 
-        if (query.exec()) {
-            qDebug() << "更新历史记录音标和词性成功";
-            // 刷新表格显示更新后的数据
-            refreshHistoryTable();
-        } else {
-            qDebug() << "更新历史记录音标和词性失败:" << query.lastError().text();
+            query.bindValue(":phonetic", phonetic);
+            query.bindValue(":partOfSpeech", partOfSpeech);
+            query.bindValue(":word", word);
+
+            if (query.exec()) {
+                qDebug() << "更新历史记录音标和词性成功";
+
+                // 检查更新了多少行
+                if (query.numRowsAffected() > 0) {
+                    qDebug() << "更新了" << query.numRowsAffected() << "行记录";
+                    // 刷新表格显示
+                    refreshHistoryTable();
+                } else {
+                    qDebug() << "没有找到对应的历史记录来更新";
+                }
+            } else {
+                qDebug() << "更新历史记录失败:" << query.lastError().text();
+            }
         }
     }
 
