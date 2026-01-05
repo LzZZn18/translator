@@ -55,6 +55,10 @@ private slots:
     // 新增：搜索历史记录
     void on_btnSearchlishi_clicked();
 
+    // 新增：生词本搜索功能
+    void on_btnSearchscbook_clicked();
+
+
 private:
     Ui::MainWindow *ui;
     QNetworkAccessManager *networkManager;
@@ -84,5 +88,8 @@ private:
                          const QString &sourceLang, const QString &targetLang);
     void removeFromVocabulary(const QString &word);
     void updateVocabularyButtonState(const QString &word);
+
+    // 新增：生词本搜索函数
+    void searchVocabulary(const QString &keyword);
 };
 #endif // MAINWINDOW_H

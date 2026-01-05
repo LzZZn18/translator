@@ -50,6 +50,10 @@ MainWindow::MainWindow(QWidget *parent)
                 qDebug() << "字典查询错误:" << error;
             });
 
+    // 新增：连接生词本搜索按钮
+    connect(ui->btnSearchscbook, &QPushButton::clicked,
+            this, &MainWindow::on_btnSearchscbook_clicked);
+
     // 初始化UI
     initUI();
 
@@ -65,9 +69,9 @@ MainWindow::MainWindow(QWidget *parent)
                 qDebug() << "数据库初始化:" << (success ? "成功" : "失败");
                 if (success) {
                     this->initHistoryTable();
-                    this->initVocabularyTable();  // 新增：初始化生词本表格
+                    this->initVocabularyTable();  //初始化生词本表格
                     this->refreshHistoryTable();
-                    this->refreshVocabularyTable();  // 新增：刷新生词本显示
+                    this->refreshVocabularyTable();  //刷新生词本显示
                 }
             });
 
@@ -101,8 +105,11 @@ void MainWindow::initUI()
     // 设置输入框占位符
     ui->shurulineEdit->setPlaceholderText("输入中文或英文，点击翻译");
 
-    // 新增：设置搜索框占位符
+    //设置搜索框占位符
     ui->lishilineEdit->setPlaceholderText("输入关键词搜索历史记录");
+
+    // 新增：设置生词本搜索框占位符
+    ui->scbooklineEdit->setPlaceholderText("输入关键词搜索生词本");
 
     // 初始化语言选择框
     ui->yuyancomboBox->clear();
@@ -923,3 +930,94 @@ void MainWindow::updateVocabularyButtonState(const QString &word)
 
     qDebug() << "更新生词本按钮状态，单词:" << word << "状态:" << ui->btnscbook->text();
 }
+
+// 生词本搜索按钮点击事件
+void MainWindow::on_btnSearchscbook_clicked()
+{
+    QString keyword = ui->scbooklineEdit->text().trimmed();
+
+    if (keyword.isEmpty()) {
+        // 如果搜索关键词为空，刷新显示所有生词本记录
+        refreshVocabularyTable();
+        qDebug() << "搜索关键词为空，显示所有生词本记录";
+    } else {
+        // 执行搜索
+        searchVocabulary(keyword);
+    }
+}
+
+// 生词本搜索函数
+void MainWindow::searchVocabulary(const QString &keyword)
+{
+    if (!m_database->isInitialized()) {
+        qDebug() << "数据库未初始化，无法搜索生词本";
+        return;
+    }
+
+    QTableView *tableView = ui->scbooktableView;
+    QStandardItemModel *model = qobject_cast<QStandardItemModel*>(tableView->model());
+
+    if (!model) {
+        model = new QStandardItemModel(this);
+        tableView->setModel(model);
+
+        // 设置表头
+        QStringList headers = {"单词", "翻译", "语言方向", "添加时间"};
+        model->setHorizontalHeaderLabels(headers);
+    }
+
+    // 清空表格
+    model->removeRows(0, model->rowCount());
+
+    // 使用 m_database 获取数据库连接
+    QSqlDatabase db = m_database->getDatabase();
+    QSqlQuery query(db);
+
+    // 构建模糊搜索的SQL语句
+    QString sql =
+        "SELECT word, translation, source_lang, target_lang, add_time "
+        "FROM vocabulary_book "
+        "WHERE word LIKE :keyword OR translation LIKE :keyword "
+        "ORDER BY add_time DESC";
+
+    query.prepare(sql);
+    query.bindValue(":keyword", QString("%%1%").arg(keyword));
+
+    bool success = query.exec();
+
+    if (!success) {
+        qDebug() << "搜索生词本失败:" << query.lastError().text();
+        return;
+    }
+
+    int row = 0;
+    while (query.next()) {
+        // 添加行
+        QList<QStandardItem*> rowItems;
+
+        // 单词
+        QString word = query.value("word").toString();
+        rowItems.append(new QStandardItem(word));
+
+        // 翻译
+        QString translation = query.value("translation").toString();
+        rowItems.append(new QStandardItem(translation));
+
+        // 语言方向
+        QString langDir = QString("%1→%2")
+                              .arg(query.value("source_lang").toString())
+                              .arg(query.value("target_lang").toString());
+        rowItems.append(new QStandardItem(langDir));
+
+        // 添加时间
+        QDateTime addTime = query.value("add_time").toDateTime();
+        QString timeStr = addTime.toString("yyyy-MM-dd hh:mm:ss");
+        rowItems.append(new QStandardItem(timeStr));
+
+        model->appendRow(rowItems);
+        row++;
+    }
+
+    qDebug() << "生词本搜索完成，共找到" << row << "条匹配记录";
+}
+
