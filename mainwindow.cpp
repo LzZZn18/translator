@@ -28,6 +28,8 @@ MainWindow::MainWindow(QWidget *parent)
 
 {
     ui->setupUi(this);
+    ui->btnscbook->setEnabled(false);
+    ui->btnscbook->setText("加入生词本");
 
     // 创建各个模块
     apiManager = new APIManager(networkManager, this);
@@ -63,7 +65,9 @@ MainWindow::MainWindow(QWidget *parent)
                 qDebug() << "数据库初始化:" << (success ? "成功" : "失败");
                 if (success) {
                     this->initHistoryTable();
+                    this->initVocabularyTable();  // 新增：初始化生词本表格
                     this->refreshHistoryTable();
+                    this->refreshVocabularyTable();  // 新增：刷新生词本显示
                 }
             });
 
@@ -77,8 +81,10 @@ MainWindow::MainWindow(QWidget *parent)
         qDebug() << "数据库连接测试:" << (testResult ? "成功" : "失败");
 
         // 获取记录数
-        int count = m_database->getRecordCount();
-        qDebug() << "当前历史记录数:" << count;
+        int historyCount = m_database->getHistoryCount();
+        int vocabCount = m_database->getVocabularyCount();  // 新增：获取生词本记录数
+        qDebug() << "当前历史记录数:" << historyCount;
+        qDebug() << "当前生词本记录数:" << vocabCount;
     } else {
         qDebug() << "数据库初始化失败";
     }
@@ -498,6 +504,7 @@ void MainWindow::displayResult(const QString &original, const QString &translate
 
     // 调用保存函数
     saveToHistory(original, translated, sourceLang, targetLang);
+    updateVocabularyButtonState(original);
 }
 
 // 显示错误
@@ -691,3 +698,228 @@ void MainWindow::searchHistory(const QString &keyword)
     qDebug() << "历史记录搜索完成，共找到" << row << "条匹配记录";
 }
 
+// 新增：初始化生词本表格
+void MainWindow::initVocabularyTable()
+{
+    QTableView *tableView = ui->scbooktableView;  // 使用生词本表格
+
+    // 设置表格属性
+    tableView->setSelectionBehavior(QAbstractItemView::SelectRows);
+    tableView->setSelectionMode(QAbstractItemView::SingleSelection);
+    tableView->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    tableView->setAlternatingRowColors(true);
+    tableView->setSortingEnabled(true);
+
+    // 设置模型
+    QStandardItemModel *model = new QStandardItemModel(this);
+
+    // 设置表头
+    QStringList headers = {"单词", "翻译", "语言方向", "添加时间"};
+    model->setHorizontalHeaderLabels(headers);
+
+    tableView->setModel(model);
+
+    // 设置列宽
+    tableView->horizontalHeader()->setStretchLastSection(true);
+    tableView->setColumnWidth(0, 150);  // 单词
+    tableView->setColumnWidth(1, 250);  // 翻译
+    tableView->setColumnWidth(2, 100);  // 语言方向
+    tableView->setColumnWidth(3, 150);  // 添加时间
+
+    qDebug() << "生词本表格初始化完成";
+}
+
+// 新增：刷新生词本表格
+void MainWindow::refreshVocabularyTable()
+{
+    if (!m_database->isInitialized()) {
+        qDebug() << "数据库未初始化，无法刷新生词本";
+        return;
+    }
+
+    QTableView *tableView = ui->scbooktableView;
+    QStandardItemModel *model = qobject_cast<QStandardItemModel*>(tableView->model());
+
+    if (!model) {
+        model = new QStandardItemModel(this);
+        tableView->setModel(model);
+
+        // 设置表头
+        QStringList headers = {"单词", "翻译", "语言方向", "添加时间"};
+        model->setHorizontalHeaderLabels(headers);
+    }
+
+    // 清空表格
+    model->removeRows(0, model->rowCount());
+
+    // 获取生词本记录
+    QList<VocabularyRecord> records = m_database->getAllVocabulary(100);
+
+    int row = 0;
+    for (const VocabularyRecord &record : records) {
+        // 添加行
+        QList<QStandardItem*> rowItems;
+
+        // 单词
+        rowItems.append(new QStandardItem(record.word));
+
+        // 翻译
+        rowItems.append(new QStandardItem(record.translation));
+
+        // 语言方向
+        QString langDir = QString("%1→%2")
+                              .arg(record.sourceLang)
+                              .arg(record.targetLang);
+        rowItems.append(new QStandardItem(langDir));
+
+        // 添加时间
+        QString timeStr = record.addTime.toString("yyyy-MM-dd hh:mm:ss");
+        rowItems.append(new QStandardItem(timeStr));
+
+        model->appendRow(rowItems);
+        row++;
+    }
+
+    qDebug() << "生词本表格刷新完成，共" << row << "条记录";
+}
+
+// 新增：添加到生词本
+// 在 MainWindow::addToVocabulary 函数中
+bool MainWindow::addToVocabulary(const QString &word, const QString &translation,
+                                 const QString &sourceLang, const QString &targetLang)
+{
+    if (!m_database->isInitialized()) {
+        qDebug() << "数据库未初始化，无法添加到生词本";
+        return false;
+    }
+
+    VocabularyRecord record;
+    record.word = word;
+    record.translation = translation;
+    record.sourceLang = sourceLang;
+    record.targetLang = targetLang;
+    record.addTime = QDateTime::currentDateTime();
+
+    qDebug() << "=== 添加到生词本 ===";
+    qDebug() << "单词:" << word;
+    qDebug() << "翻译:" << translation;
+    qDebug() << "源语言:" << sourceLang;
+    qDebug() << "目标语言:" << targetLang;
+
+    if (m_database->addVocabularyRecord(record)) {
+        qDebug() << "成功添加到生词本:" << word;
+        refreshVocabularyTable();
+        updateVocabularyButtonState(word);
+        return true;
+    } else {
+        qDebug() << "添加到生词本失败:" << word;
+        return false;
+    }
+}
+
+// 新增：从生词本移除
+void MainWindow::removeFromVocabulary(const QString &word)
+{
+    if (!m_database->isInitialized()) {
+        qDebug() << "数据库未初始化，无法从生词本移除";
+        return;
+    }
+
+    if (m_database->removeVocabularyRecord(word)) {
+        qDebug() << "成功从生词本移除:" << word;
+        refreshVocabularyTable();
+
+        // 更新按钮状态
+        updateVocabularyButtonState(word);
+    } else {
+        qDebug() << "从生词本移除失败:" << word;
+    }
+}
+
+
+void MainWindow::on_btnscbook_clicked()
+{
+    QString word = ui->danciLabel->text();
+    QString translation = ui->shiyitextEdit->toPlainText();
+
+    if (word.isEmpty() || word == "翻译中..." || word == "翻译失败") {
+        qDebug() << "当前没有可添加到生词本的单词";
+        return;
+    }
+
+    // 检查单词是否已在生词本中
+    bool isInVocabulary = m_database->isWordInVocabulary(word);
+
+    if (isInVocabulary) {
+        // 单词已在生词本中，询问是否移除
+        qDebug() << "单词" << word << "已在生词本中，准备移除";
+
+        int result = QMessageBox::question(this, "生词本",
+                                           QString("单词 \"%1\" 已在生词本中，是否移除？").arg(word),
+                                           QMessageBox::Yes | QMessageBox::No);
+
+        if (result == QMessageBox::Yes) {
+            if (m_database->removeVocabularyRecord(word)) {
+                qDebug() << "成功从生词本移除:" << word;
+                refreshVocabularyTable();
+                updateVocabularyButtonState(word);
+
+            } else {
+                qDebug() << "从生词本移除失败:" << word;
+                QMessageBox::warning(this, "错误", "移除单词失败");
+            }
+        }
+    } else {
+        // 单词不在生词本中，添加
+        qDebug() << "单词" << word << "不在生词本中，准备添加";
+
+        // 获取当前语言设置
+        QString langData = ui->yuyancomboBox->currentData().toString();
+        QStringList langs = langData.split("|");
+        QString sourceLang = langs[0];
+        QString targetLang = langs[1];
+
+        // 只提取第一行翻译
+        QString basicTranslation = translation.split('\n').first();
+
+        // 添加到生词本
+        if (addToVocabulary(word, basicTranslation, sourceLang, targetLang)) {
+
+        } else {
+            QMessageBox::warning(this, "错误", "添加到生词本失败");
+        }
+    }
+}
+
+// 新增：更新生词本按钮状态
+void MainWindow::updateVocabularyButtonState(const QString &word)
+{
+    if (word.isEmpty() || word == "翻译中..." || word == "翻译失败") {
+        // 如果没有有效的单词，禁用按钮
+        ui->btnscbook->setText("加入生词本");
+        ui->btnscbook->setEnabled(false);
+        ui->btnscbook->setStyleSheet("");
+        return;
+    }
+
+    // 只有数据库已初始化时才检查单词是否在生词本中
+    if (m_database && m_database->isInitialized()) {
+        bool isInVocabulary = m_database->isWordInVocabulary(word);
+
+        if (isInVocabulary) {
+            ui->btnscbook->setText("已在生词本");
+            ui->btnscbook->setStyleSheet("background-color: #4CAF50; color: white;");
+        } else {
+            ui->btnscbook->setText("加入生词本");
+            ui->btnscbook->setStyleSheet("");
+        }
+        ui->btnscbook->setEnabled(true);
+    } else {
+        // 数据库未初始化，禁用按钮
+        ui->btnscbook->setText("加入生词本");
+        ui->btnscbook->setEnabled(false);
+        ui->btnscbook->setStyleSheet("");
+    }
+
+    qDebug() << "更新生词本按钮状态，单词:" << word << "状态:" << ui->btnscbook->text();
+}

@@ -92,6 +92,12 @@ bool IDatabase::createTables()
         return false;
     }
 
+    // 创建生词本表
+    if (!createVocabularyTable()) {
+        qDebug() << "创建生词本表失败";
+        return false;
+    }
+
     qDebug() << "数据库表创建成功";
     return true;
 }
@@ -156,5 +162,177 @@ int IDatabase::getRecordCount()
         return count;
     }
 
+    return 0;
+}
+
+// 新增：创建生词本表
+bool IDatabase::createVocabularyTable()
+{
+    QSqlQuery query(m_db);
+
+    QString sql =
+        "CREATE TABLE IF NOT EXISTS vocabulary_book ("
+        "    word TEXT NOT NULL UNIQUE,"          // 单词，设置唯一约束
+        "    translation TEXT,"
+        "    source_lang TEXT DEFAULT 'en',"
+        "    target_lang TEXT DEFAULT 'zh',"
+        "    add_time DATETIME DEFAULT CURRENT_TIMESTAMP"
+        ")";
+
+    if (!query.exec(sql)) {
+        QString error = QString("创建生词本表失败: %1").arg(query.lastError().text());
+        qDebug() << error;
+        emit databaseError(error);
+        return false;
+    }
+
+    qDebug() << "生词本表创建成功";
+
+    // 创建索引
+    query.exec("CREATE INDEX IF NOT EXISTS idx_vocabulary_word ON vocabulary_book(word)");
+    query.exec("CREATE INDEX IF NOT EXISTS idx_vocabulary_time ON vocabulary_book(add_time DESC)");
+
+    qDebug() << "生词本表索引创建完成";
+    return true;
+}
+
+// 新增：生词本操作方法
+bool IDatabase::addVocabularyRecord(const VocabularyRecord &record)
+{
+    if (!m_isInitialized) {
+        qDebug() << "数据库未初始化";
+        return false;
+    }
+
+    QSqlQuery query(m_db);
+    query.prepare(
+        "INSERT OR REPLACE INTO vocabulary_book "
+        "(word, translation, source_lang, target_lang, add_time) "
+        "VALUES (?, ?, ?, ?, ?)"
+        );
+
+    query.addBindValue(record.word);
+    query.addBindValue(record.translation);
+    query.addBindValue(record.sourceLang);
+    query.addBindValue(record.targetLang);
+    query.addBindValue(record.addTime);
+
+    if (!query.exec()) {
+        qDebug() << "添加生词本记录失败:" << query.lastError().text();
+        return false;
+    }
+
+    emit vocabularyRecordAdded(record);
+    qDebug() << "生词本记录添加成功:" << record.toString();
+    return true;
+}
+
+bool IDatabase::removeVocabularyRecord(const QString &word)
+{
+    if (!m_isInitialized) {
+        qDebug() << "数据库未初始化";
+        return false;
+    }
+
+    QSqlQuery query(m_db);
+    query.prepare("DELETE FROM vocabulary_book WHERE word = ?");
+    query.addBindValue(word);
+
+    if (!query.exec()) {
+        qDebug() << "删除生词本记录失败:" << query.lastError().text();
+        return false;
+    }
+
+    bool success = query.numRowsAffected() > 0;
+    if (success) {
+        emit vocabularyRecordRemoved(word);
+    }
+    return success;
+}
+
+QList<VocabularyRecord> IDatabase::getAllVocabulary(int limit)
+{
+    QList<VocabularyRecord> records;
+
+    if (!m_isInitialized) {
+        return records;
+    }
+
+    QSqlQuery query(m_db);
+    QString sql = QString(
+                      "SELECT word, translation, source_lang, target_lang, add_time "
+                      "FROM vocabulary_book "
+                      "ORDER BY add_time DESC "
+                      "LIMIT %1"
+                      ).arg(limit);
+
+    if (!query.exec(sql)) {
+        qDebug() << "获取生词本记录失败:" << query.lastError().text();
+        return records;
+    }
+
+    while (query.next()) {
+        VocabularyRecord record;
+        record.word = query.value(0).toString();
+        record.translation = query.value(1).toString();
+        record.sourceLang = query.value(2).toString();
+        record.targetLang = query.value(3).toString();
+        record.addTime = query.value(4).toDateTime();
+
+        records.append(record);
+    }
+
+    qDebug() << "获取到" << records.size() << "条生词本记录";
+    return records;
+}
+
+int IDatabase::getVocabularyCount()
+{
+    if (!m_isInitialized) {
+        return 0;
+    }
+
+    QSqlQuery query(m_db);
+    if (query.exec("SELECT COUNT(*) FROM vocabulary_book") && query.next()) {
+        int count = query.value(0).toInt();
+        qDebug() << "生词本记录数:" << count;
+        return count;
+    }
+
+    return 0;
+}
+
+bool IDatabase::isWordInVocabulary(const QString &word)
+{
+    if (!m_isInitialized) {
+        return false;
+    }
+
+    QSqlQuery query(m_db);
+    query.prepare("SELECT COUNT(*) FROM vocabulary_book WHERE word = ?");
+    query.addBindValue(word);
+
+    if (query.exec() && query.next()) {
+        return query.value(0).toInt() > 0;
+    }
+
+    return false;
+}
+
+int IDatabase::getHistoryCount()
+{
+    if (!m_isInitialized) {
+        qDebug() << "数据库未初始化";
+        return 0;
+    }
+
+    QSqlQuery query(m_db);
+    if (query.exec("SELECT COUNT(*) FROM translation_history") && query.next()) {
+        int count = query.value(0).toInt();
+        qDebug() << "历史记录表记录数:" << count;
+        return count;
+    }
+
+    qDebug() << "获取历史记录数失败:" << query.lastError().text();
     return 0;
 }

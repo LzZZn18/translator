@@ -24,6 +24,22 @@ struct HistoryRecord {
     }
 };
 
+// 新增：生词本记录数据结构
+struct VocabularyRecord {
+    QString word;           // 单词
+    QString translation;    // 翻译结果
+    QString sourceLang;     // 源语言
+    QString targetLang;     // 目标语言
+    QDateTime addTime;      // 添加时间
+
+    VocabularyRecord() {}
+
+    QString toString() const {
+        return QString("VocabularyRecord{word:%1, time:%2}")
+        .arg(word).arg(addTime.toString("yyyy-MM-dd hh:mm:ss"));
+    }
+};
+
 class IDatabase : public QObject
 {
     Q_OBJECT
@@ -45,11 +61,26 @@ public:
 
     QSqlDatabase getDatabase() const { return m_db; }
 
+    // 历史记录操作
+    bool addHistoryRecord(const HistoryRecord &record);
+    QList<HistoryRecord> getAllHistory(int limit = 100);
+    int getHistoryCount();
+
+    // 新增：生词本操作
+    bool addVocabularyRecord(const VocabularyRecord &record);
+    bool removeVocabularyRecord(const QString &word);
+    QList<VocabularyRecord> getAllVocabulary(int limit = 100);
+    int getVocabularyCount();
+    bool isWordInVocabulary(const QString &word);
+
 signals:
     void databaseError(const QString &error);
     void databaseInitialized(bool success);
 
     void historyRecordAdded(const HistoryRecord &record);
+
+    void vocabularyRecordAdded(const VocabularyRecord &record);
+    void vocabularyRecordRemoved(const QString &word);
 
 private:
     QSqlDatabase m_db;
@@ -57,6 +88,7 @@ private:
 
 private:
     bool createHistoryTable();
+    bool createVocabularyTable();
 };
 
 #endif // IDATABASE_H

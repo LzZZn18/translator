@@ -32,6 +32,10 @@ private slots:
     void on_btnfanyi_clicked();
     void onNetworkReply(QNetworkReply *reply);
 
+    // 新增：生词本相关槽函数
+    void on_btnscbook_clicked();  // 加入生词本按钮
+    void refreshVocabularyTable();
+
     //用于接收模块信号的槽函数
     void onTranslationResult(const QString &original, const QString &translated,
                              const QString &fromLang, const QString &toLang);
@@ -73,5 +77,12 @@ private:
     void searchHistory(const QString &keyword);
 
     QSqlDatabase m_db;
+
+    // 新增：生词本相关函数
+    void initVocabularyTable();
+    bool addToVocabulary(const QString &word, const QString &translation,
+                         const QString &sourceLang, const QString &targetLang);
+    void removeFromVocabulary(const QString &word);
+    void updateVocabularyButtonState(const QString &word);
 };
 #endif // MAINWINDOW_H
